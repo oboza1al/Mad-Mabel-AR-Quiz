@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AR Quiz — Mad Mabel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+  .shell { max-width: 620px; width: 100%; }
+  .ar-header { background: #003087; border-radius: 10px 10px 0 0; padding: 1.25rem 1.5rem; color: #fff; }
+  .ar-logo { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.65); margin-bottom: 4px; }
+  .ar-title { font-size: 20px; font-weight: bold; }
+  .ar-subtitle { font-size: 13px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+  .ar-body { background: #fff; border: 1px solid #dde; border-top: none; border-radius: 0 0 10px 10px; padding: 1.5rem; }
+  .ar-meta { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  .ar-meta-item { font-size: 12px; color: #666; }
+  .ar-meta-item span { display: block; font-size: 13px; font-weight: bold; color: #222; margin-top: 2px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-bottom: 6px; }
+  .progress-track { height: 6px; background: #eee; border-radius: 99px; margin-bottom: 1.5rem; }
+  .progress-fill { height: 6px; background: #003087; border-radius: 99px; transition: width 0.4s ease; }
+  .question-num { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #aaa; margin-bottom: 6px; }
+  .question-text { font-size: 15px; color: #222; line-height: 1.65; margin-bottom: 1.25rem; font-family: Georgia, serif; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option-btn { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border: 1px solid #dde; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-size: 14px; color: #222; line-height: 1.5; transition: background 0.15s; }
+  .option-btn:hover:not(:disabled) { background: #f5f7fa; }
+  .option-letter { font-size: 12px; font-weight: bold; color: #888; min-width: 16px; margin-top: 1px; }
+  .option-btn.correct { background: #eaf3de; border-color: #639922; color: #27500a; }
+  .option-btn.correct .option-letter { color: #3b6d11; }
+  .option-btn.wrong { background: #fcebeb; border-color: #e24b4a; color: #501313; }
+  .option-btn.wrong .option-letter { color: #a32d2d; }
+  .feedback { margin-top: 1rem; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6; display: none; }
+  .feedback.correct { background: #eaf3de; color: #27500a; border: 1px solid #639922; }
+  .feedback.wrong { background: #fcebeb; color: #501313; border: 1px solid #e24b4a; }
+  .nav-row { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+  .next-btn { padding: 8px 20px; background: #003087; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; display: none; }
+  .next-btn:hover { background: #002070; }
+  .results-wrap { text-align: center; padding: 1rem 0; }
+  .score-circle { width: 100px; height: 100px; border-radius: 50%; border: 3px solid #003087; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .score-num { font-size: 30px; font-weight: bold; color: #003087; line-height: 1; }
+  .score-denom { font-size: 12px; color: #888; }
+  .results-title { font-size: 18px; font-weight: bold; margin-bottom: 6px; }
+  .results-sub { font-size: 14px; color: #666; margin-bottom: 1rem; }
+  .results-badge { display: inline-block; padding: 4px 14px; border-radius: 99px; font-size: 12px; margin-bottom: 1.5rem; }
+  .badge-gold { background: #faeeda; color: #633806; border: 1px solid #ef9f27; }
+  .badge-silver { background: #f0efea; color: #2c2c2a; border: 1px solid #888; }
+  .badge-bronze { background: #faece7; color: #4a1b0c; border: 1px solid #d85a30; }
+  .retake-btn { padding: 8px 24px; background: #003087; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .retake-btn:hover { background: #002070; }
+  .answer-review { margin-top: 1.25rem; text-align: left; border-top: 1px solid #eee; padding-top: 1rem; }
+  .review-label { font-size: 13px; font-weight: bold; color: #888; margin-bottom: 8px; }
+  .review-item { font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; display: flex; gap: 8px; align-items: flex-start; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="ar-header">
+    <div class="ar-logo">Accelerated Reader™ — Book Quiz</div>
+    <div class="ar-title">Mad Mabel</div>
+    <div class="ar-subtitle">Sally Hepworth &nbsp;·&nbsp; Fiction &nbsp;·&nbsp; Adult</div>
+  </div>
+  <div class="ar-body">
+    <div class="ar-meta">
+      <div class="ar-meta-item">Reading Level<span>ATOS 7.4</span></div>
+      <div class="ar-meta-item">Points<span>14.0</span></div>
+      <div class="ar-meta-item">Interest Level<span>Upper Grades+</span></div>
+      <div class="ar-meta-item">Questions<span>10</span></div>
+    </div>
+
+    <div id="quiz-area">
+      <div class="progress-label">
+        <span id="prog-label">Question 1 of 10</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="question-num" id="q-num">Question 1</div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="q-options"></div>
+      <div class="feedback" id="q-feedback"></div>
+      <div class="nav-row"><button class="next-btn" id="next-btn">Next →</button></div>
+    </div>
+
+    <div id="results-area" style="display:none">
+      <div class="results-wrap">
+        <div class="score-circle">
+          <div class="score-num" id="res-score">—</div>
+          <div class="score-denom">out of 10</div>
+        </div>
+        <div class="results-title" id="res-title"></div>
+        <div class="results-sub" id="res-sub"></div>
+        <div class="results-badge" id="res-badge"></div>
+        <br>
+        <button class="retake-btn" onclick="resetQuiz()">Retake quiz</button>
+        <div class="answer-review" id="answer-review"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "What name does Elsie Mabel Fitzpatrick go by in her Melbourne suburb, and what secret has she kept buried for decades?",
+    opts: ["She goes by 'Mabel' and hides that she was once a nurse accused of patient negligence","She goes by 'Elsie' and conceals that she was once known as Mad Mabel Waller — Australia's youngest convicted murderer","She goes by 'Fitz' and hides a history of financial fraud","She goes by 'Elsie' and conceals that she was placed in a psychiatric institution as a teenager"],
+    ans: 1,
+    exp: "Mabel reinvented herself as Elsie Fitzpatrick. Her real past as Mad Mabel Waller — Australia's youngest convicted murderer — is the secret that resurfaces when a neighbor dies."
+  },
+  {
+    q: "How old is Mabel at the start of the present-day narrative, and how old was she when she committed the crime for which she was convicted?",
+    opts: ["She is 81 in the present and was 15 when convicted","She is 75 in the present and was 12 when convicted","She is 81 in the present and was 19 when convicted","She is 70 in the present and was 15 when convicted"],
+    ans: 0,
+    exp: "Mabel is 81 in the present-day sections. She was 15 when convicted — which made her Australia's youngest convicted murderer at the time."
+  },
+  {
+    q: "What event at the start of the novel causes Mabel to become a 'person of interest' and forces her long-buried past into the open?",
+    opts: ["A local journalist publishes an exposé on her real identity","A neighbor is found dead in his home at 93, and someone uncovers Mabel's history","Mabel is caught trespassing on a neighbor's property","A cold case detective visits her door looking for a missing woman"],
+    ans: 1,
+    exp: "When a 93-year-old neighbor turns up dead, investigators begin sniffing around and Mabel's identity as Mad Mabel Waller surfaces."
+  },
+  {
+    q: "Describe the unlikely friendship at the heart of the novel and why it carries particular thematic weight.",
+    opts: ["Mabel befriends Joan, her nemesis, after they bond over shared grief","Mabel befriends a police detective who ultimately believes her innocence","Mabel befriends seven-year-old Persephone, who mirrors young Mabel in her loneliness and perceptiveness","Mabel befriends a journalist who agrees to tell her side of the story"],
+    ans: 2,
+    exp: "Persephone — an inquisitive seven-year-old — becomes Mabel's unexpected companion. Her similarity to young Mabel (lonely, perceptive, searching for connection) gives the friendship its emotional resonance."
+  },
+  {
+    q: "How does the novel's structure allow readers access to both Mabel's present circumstances and the events leading to her conviction?",
+    opts: ["Through letters Mabel writes to a prison pen pal interspersed with present-day chapters","Through a dual narrator format alternating between Mabel and Persephone","Through a then-and-now structure moving between 81-year-old Elsie and Mabel's childhood and adolescence","Through court transcripts and newspaper clippings presented as chapter epigraphs"],
+    ans: 2,
+    exp: "Hepworth uses a then-and-now structure, taking readers back through Mabel's childhood and adolescence to show the road to the crime alongside the present-day fallout."
+  },
+  {
+    q: "What role does the character Joan play in Mabel's present-day life?",
+    opts: ["Joan is Mabel's estranged daughter who tracked her down after decades","Joan is a neighbor who appears to have it in for Mabel","Joan is the lead detective assigned to investigate the neighbor's death","Joan is a journalist seeking to publish a true crime story about Mad Mabel"],
+    ans: 1,
+    exp: "Joan functions as a present-day antagonist — a neighbor who seems determined to make things difficult for Mabel."
+  },
+  {
+    q: "The novel's central question — was Mabel 'mad' or misunderstood? — reflects a broader theme. Which best captures it?",
+    opts: ["The novel argues that mental illness is systematically overlooked by the criminal justice system","The novel examines how labels assigned to difficult or defiant women can define and imprison them for life","The novel critiques Australia's approach to juvenile incarceration in the mid-twentieth century","The novel explores how small-town gossip destroys innocent people"],
+    ans: 1,
+    exp: "Hepworth's sharpest focus is on how women get labeled — 'mad,' 'difficult,' 'dangerous' — and how those labels stick across a lifetime, shaping how the world sees and treats them."
+  },
+  {
+    q: "What does Persephone say to Mabel that many reviewers identified as the emotional heart of their relationship?",
+    opts: ["'You don't scare me, even a little bit, and I've decided we should be friends.'","'I just thought — since I was lonely with no one to play with, you might be lonely too.'","'Everyone says you're mad but I think they're wrong and also rude.'","'My mum says to stay away but I think you need someone to talk to.'"],
+    ans: 1,
+    exp: "Persephone tells Mabel she figured they might both be lonely — a line that landed with many readers as the emotional core of their unlikely bond."
+  },
+  {
+    q: "Which of the following best describes the novel's overall tone?",
+    opts: ["Grim and relentlessly bleak, in the tradition of literary crime fiction","Sharp, darkly funny, and surprising — with wit balanced against genuine emotional weight","Slow-burn psychological suspense with minimal humor","Cozy and warm, more character study than thriller"],
+    ans: 1,
+    exp: "Reviewers and the book's own marketing consistently describe Mad Mabel as wickedly funny and sharp, while still delivering emotional depth and genuine twists."
+  },
+  {
+    q: "By the novel's end, Mabel decides to take matters into her own hands. What does this suggest about her character arc?",
+    opts: ["She accepts society's judgment and seeks formal legal exoneration","She retreats further into isolation to protect her new identity","She embraces her own agency and finally chooses to tell her side of the story on her own terms","She confesses fully to investigators and finds peace in transparency"],
+    ans: 2,
+    exp: "Mabel's arc is one of reclamation — a woman who has spent 80-plus years being defined by others finally seizing her own narrative. The novel ends on a note of defiant self-determination."
+  }
+];
+
+let current = 0, score = 0, userAnswers = [];
+
+function loadQuestion(i) {
+  const q = questions[i];
+  document.getElementById('q-num').textContent = 'Question ' + (i+1);
+  document.getElementById('q-text').textContent = q.q;
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  ['A','B','C','D'].forEach((letter, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = '<span class="option-letter">' + letter + '</span><span>' + q.opts[idx] + '</span>';
+    btn.onclick = () => selectAnswer(idx);
+    opts.appendChild(btn);
+  });
+  document.getElementById('q-feedback').style.display = 'none';
+  document.getElementById('q-feedback').className = 'feedback';
+  document.getElementById('next-btn').style.display = 'none';
+  const pct = Math.round((i / questions.length) * 100);
+  document.getElementById('prog-label').textContent = 'Question ' + (i+1) + ' of ' + questions.length;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+}
+
+function selectAnswer(idx) {
+  const q = questions[current];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  userAnswers[current] = idx;
+  const fb = document.getElementById('q-feedback');
+  if (idx === q.ans) {
+    score++;
+    btns[idx].classList.add('correct');
+    fb.className = 'feedback correct';
+    fb.textContent = '✓ Correct. ' + q.exp;
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    fb.className = 'feedback wrong';
+    fb.textContent = '✗ Not quite. ' + q.exp;
+  }
+  fb.style.display = 'block';
+  const nb = document.getElementById('next-btn');
+  nb.style.display = 'inline-block';
+  nb.textContent = current < questions.length - 1 ? 'Next →' : 'See results →';
+}
+
+document.getElementById('next-btn').onclick = function() {
+  current++;
+  if (current < questions.length) loadQuestion(current);
+  else showResults();
+};
+
+function showResults() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('results-area').style.display = 'block';
+  document.getElementById('res-score').textContent = score;
+  const pct = score / questions.length;
+  let title, sub, badgeClass, badgeText;
+  if (pct >= 0.9) {
+    title = 'Advanced Reader'; sub = 'You paid attention. Mabel would grudgingly approve.'; badgeClass = 'badge-gold'; badgeText = '🏆 Gold — 90–100%';
+  } else if (pct >= 0.7) {
+    title = 'Proficient Reader'; sub = 'Solid comprehension. A few details slipped by.'; badgeClass = 'badge-silver'; badgeText = '🥈 Silver — 70–89%';
+  } else {
+    title = 'Basic Reader'; sub = 'The book rewards a closer read. Mabel has a lot to say.'; badgeClass = 'badge-bronze'; badgeText = '🥉 Bronze — Below 70%';
+  }
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = sub;
+  const badge = document.getElementById('res-badge');
+  badge.className = 'results-badge ' + badgeClass;
+  badge.textContent = badgeText;
+
+  const review = document.getElementById('answer-review');
+  review.innerHTML = '<div class="review-label">Answer review</div>';
+  questions.forEach((q, i) => {
+    const correct = userAnswers[i] === q.ans;
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.style.color = correct ? '#27500a' : '#a32d2d';
+    item.innerHTML = '<span>' + (correct ? '✓' : '✗') + '</span><span>' + (i+1) + '. ' + q.q.substring(0, 65) + '…</span>';
+    review.appendChild(item);
+  });
+}
+
+function resetQuiz() {
+  current = 0; score = 0; userAnswers = [];
+  document.getElementById('results-area').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  loadQuestion(0);
+}
+
+loadQuestion(0);
+</script>
+</body>
+</html>
